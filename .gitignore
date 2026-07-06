@@ -1,7 +1,6 @@
-# Model weights are large — ignore everything under models/ except docs
-models/**
-!models/
-!models/README.md
+# Model weights (*.onnx) are tracked via Git LFS — see .gitattributes
+.DS_Store
+Icon?
 __pycache__/
 *.pyc
 .env
