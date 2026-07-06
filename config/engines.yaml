@@ -1,0 +1,35 @@
+# Engine & voice registry — declared, not hardcoded.
+# Paths are relative to the repo root (resolved against settings.models_dir).
+# See docs/ARD/ARD.md §4 and docs/discussion/006 for rationale and benchmarks.
+
+stt:
+  - id: omniasr-ctc-v2            # default STT engine
+    impl: sherpa_onnx             # -> SherpaOnnxSttEngine
+    default: true
+    languages: [en, ne]          # OmniASR supports 1600+; we expose en, ne (km later)
+    model: sherpa-onnx/omniasr-ctc-300m-v2/model.onnx
+    tokens: sherpa-onnx/omniasr-ctc-300m-v2/tokens.txt
+    num_threads: 4
+    max_audio_seconds: 40        # HARD engine limit (offline CTC) — segmenter respects this
+
+tts:
+  - id: piper                    # default TTS engine
+    impl: piper                  # -> PiperTtsEngine
+    default: true
+    sample_rate: 22050
+    voices:
+      - { name: en_US-amy-medium,     lang: en, speakers: 1,  model: piper/en_US-amy-medium.onnx }
+      - { name: ne_NP-google-medium,  lang: ne, speakers: 18, model: piper/ne_NP-google-medium.onnx }
+      - { name: ne_NP-chitwan-medium, lang: ne, speakers: 1,  model: piper/ne_NP-chitwan-medium.onnx }
+
+# Voice aliases: map OpenAI-style voice names -> our voice ids (for drop-in clients).
+voice_aliases:
+  alloy: en_US-amy-medium
+  nova: en_US-amy-medium
+  shimmer: en_US-amy-medium
+
+# Model aliases: map OpenAI model names -> our engine ids.
+model_aliases:
+  whisper-1: omniasr-ctc-v2
+  tts-1: piper
+  gpt-4o-mini-tts: piper

@@ -1,0 +1,47 @@
+stages: [lint, test, build]
+
+default:
+  image: python:3.12-slim
+  cache:
+    key: "$CI_COMMIT_REF_SLUG"
+    paths: [.cache/pip]
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends libsndfile1
+    - pip install --upgrade pip
+    - pip install -e ".[dev]"   # base + dev only; tests use fake engines
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  VOICE_SERVICE_USE_FAKE_ENGINES: "true"
+
+lint:
+  stage: lint
+  script:
+    - ruff check .
+    - black --check src tests
+    - mypy src
+
+test:
+  stage: test
+  script:
+    - pytest -q --junitxml=report.xml
+  artifacts:
+    when: always
+    reports:
+      junit: report.xml
+
+build-image:
+  stage: build
+  image: docker:27
+  services: [docker:27-dind]
+  before_script: []
+  script:
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .
+    - |
+      if [ -n "$CI_REGISTRY_USER" ]; then
+        echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+        docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+      fi
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_MERGE_REQUEST_IID
