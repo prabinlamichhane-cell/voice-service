@@ -25,6 +25,7 @@ Modular, low-latency **TTS + STT microservice** with OpenAI-compatible endpoints
 
 ## Status
 
-- **Phase:** Design / requirements
+- **Phase:** v1 scaffold **implemented & verified** — see [`../src/voice_service/`](../src/voice_service/) and [`../README.md`](../README.md)
 - **Owner:** anup.acharya@amniltech.com
-- **Target models (v1):** sherpa-onnx (OmniASR / OMNI-family ASR) for STT, Piper for TTS — Nepali + English, CPU/ONNX Runtime
+- **Models (v1):** OmniASR CTC-300M v2 (sherpa-onnx) for STT, Piper for TTS — English + Nepali, CPU/ONNX Runtime
+- **Verified:** 24 tests green (ruff/black/mypy --strict clean); real-engine round-trip confirmed on-device (EN perfect; NE moderate/phonetic, as documented). gRPC transport is the next milestone (v1.1).
