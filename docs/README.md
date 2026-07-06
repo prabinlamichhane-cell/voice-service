@@ -1,0 +1,29 @@
+# Voice Service — Documentation
+
+Modular, low-latency **TTS + STT microservice** with OpenAI-compatible endpoints, streaming and non-streaming support, a pluggable model-engine abstraction (ONNX today, GPU/cloud tomorrow), and an optional gRPC transport alongside REST.
+
+## Document Index
+
+| Doc | Purpose |
+|-----|---------|
+| [BRD](./BRD/BRD.md) | **Business Requirements** — why we build this, who it serves, success metrics, cost/ROI, risks |
+| [PRD](./PRD/PRD.md) | **Product Requirements** — features, user stories, API surface, functional & non-functional requirements, roadmap |
+| [ARD](./ARD/ARD.md) | **Architecture / Reference Design** — component design, engine abstraction, transport layers, deployment, latency budget |
+| [Discussion](./discussion/) | **Design deep-dives & trade-off analyses** (see below) |
+
+## Discussion Notes
+
+| # | Topic |
+|---|-------|
+| [001](./discussion/001-grpc-vs-rest.md) | gRPC vs REST for the transport layer |
+| [002](./discussion/002-rust-vs-python.md) | Rust vs Python for the service runtime |
+| [003](./discussion/003-streaming-strategy.md) | Streaming architecture (STT partials, TTS chunked audio) |
+| [004](./discussion/004-model-abstraction-voice-cloning.md) | Engine abstraction & the path to voice cloning |
+| [005](./discussion/005-openai-compatibility.md) | OpenAI API compatibility mapping |
+| [006](./discussion/006-wav2vec2-to-onnx-pivot.md) | Pivot from Wav2Vec2 (PyTorch) research to sherpa-onnx + Piper (ONNX) |
+
+## Status
+
+- **Phase:** Design / requirements
+- **Owner:** anup.acharya@amniltech.com
+- **Target models (v1):** sherpa-onnx (OmniASR / OMNI-family ASR) for STT, Piper for TTS — Nepali + English, CPU/ONNX Runtime
