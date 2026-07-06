@@ -30,7 +30,7 @@ class CloningCapable(ABC):                              # OPTIONAL mixin
 ```
 
 - **Piper (v1):** implements `TtsEngine`, `capabilities().supports_cloning = False`. Not a `CloningCapable`.
-- **Future XTTS / F5-TTS / OpenVoice / OmniVoice:** implements `TtsEngine` **and** `CloningCapable`.
+- **OmniVoice (v2, concrete target):** `k2-fsa/OmniVoice` (Apache-2.0 diffusion-LM, Qwen3-0.6B-based) implements `TtsEngine` **and** `CloningCapable` — it clones a voice from a **~3-second reference clip**. It is **GPU-only in practice** (CPU/GGUF path benchmarked as unusable) and its ONNX audio-codec export is currently incomplete, so it runs as a **native-PyTorch out-of-process GPU worker** behind `RemoteEngineProxy`, not as an in-process ONNX engine. See [Discussion 006](./006-wav2vec2-to-onnx-pivot.md). (XTTS-v2 / F5-TTS / OpenVoice are alternative `CloningCapable` engines if OmniVoice disappoints.)
 - **Core behavior:** if a request carries `reference_audio` but the resolved engine isn't `CloningCapable`, return a clean `400 unsupported_feature` — never a stack trace, never a silent ignore.
 
 This way the **public API schema can already accept** cloning fields (forward-compatible clients), while the service honestly reports and enforces what's available via `GET /v1/audio/capabilities`.
@@ -53,7 +53,7 @@ A `RemoteEngineProxy` implements `TtsEngine`/`SttEngine` by forwarding to an **o
 tts:
   - id: piper           # in-process ONNX (v1)
     impl: PiperTts
-  - id: xtts-clone      # future GPU worker (v2)
+  - id: omnivoice-clone # future GPU worker (v2) — voice cloning from ~3s reference
     impl: RemoteEngineProxy
     endpoint: grpc://tts-gpu-worker:50051
     capabilities: {supports_cloning: true, languages: [ne, en]}

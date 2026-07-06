@@ -6,6 +6,22 @@
 
 ---
 
+## Plain-language version (read this first)
+
+You asked "gRPC over REST" — as if we must choose one. **We don't.** Here's the idea in everyday terms:
+
+- **REST and gRPC are just two "doors" into the same building.** REST is the public front door everyone already knows how to use (it's plain HTTP — `curl`, browsers, the OpenAI SDK all speak it). gRPC is a side door for staff — faster, but you need a special key (generated client stubs).
+- **The "one core" is the building itself.** All the real work — validating the request, picking the model, decoding audio, running inference — lives in **one place** (the *application core* + *engine layer*). The two doors don't each have their own kitchen; they both lead to the same kitchen.
+- **A "thin adapter" means each door does almost nothing.** A door's only job is to translate the outside format into our internal format and hand it to the core, then translate the answer back. It contains **no business logic**. So a bug we fix in the core is fixed for *both* doors at once — we never write the logic twice.
+
+**Why bother with two doors?**
+- **REST is mandatory** because our whole selling point is "OpenAI-compatible." OpenAI's audio API *is* REST/HTTP. If we only offered gRPC, no existing OpenAI client could talk to us — we'd break the one promise the project is built on. ("SSE" is just the standard HTTP way to stream results back token-by-token, like ChatGPT typing — we use it for live transcripts.)
+- **gRPC is the fast lane** for the cases REST is clumsy at: continuous, two-way audio streaming (live conversation) and internal service-to-service calls. It's binary (smaller/faster than JSON), and it does real-time streaming *natively* instead of faking it.
+
+**So the decision is:** ship REST first (it's required and unlocks all clients), then add gRPC as an *additional* door for streaming/internal callers — both wired to the same core, so it's extra plumbing, not a second product. The rest of this doc is the detailed justification.
+
+---
+
 ## TL;DR
 
 Don't pick one. Build the service so the **transport is a thin adapter over a shared core** (the engine interface). Then:

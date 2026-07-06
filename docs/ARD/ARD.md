@@ -137,21 +137,28 @@ class CloningCapable(ABC):
 - `GET /v1/audio/capabilities` reflects the registry (languages, voices, `supports_cloning`, etc.).
 
 ```yaml
-# config/engines.yaml (illustrative)
+# config/engines.yaml (illustrative — paths match the transferred models/ dir)
 stt:
-  - id: omniasr-sherpa
+  - id: omniasr-ctc-v2                       # default STT
     impl: SherpaOnnxStt
-    languages: [ne, en]
-    model_dir: /models/sherpa-onnx/omniasr
-    streaming: true
-    vad: silero            # optional endpointing
+    languages: [en, ne]                       # OmniASR supports 1600+; we expose en, ne (+ km later)
+    model: models/sherpa-onnx/omniasr-ctc-300m-v2/model.onnx
+    tokens: models/sherpa-onnx/omniasr-ctc-300m-v2/tokens.txt
+    num_threads: 4
+    mode: offline_ctc                         # NOT an online transducer — see note below
+    max_audio_seconds: 40                     # HARD engine limit; segmenter must respect this
+    vad: silero                               # endpointing for chunked/"streaming" decode
 tts:
-  - id: piper
+  - id: piper                                 # default TTS
     impl: PiperTts
+    sample_rate: 22050
     voices:
-      - {name: ne_NP-default, lang: ne, model: /models/piper/ne_NP.onnx}
-      - {name: en_US-default, lang: en, model: /models/piper/en_US.onnx}
+      - {name: en_US-amy-medium,     lang: en, speakers: 1,  model: models/piper/en_US-amy-medium.onnx}
+      - {name: ne_NP-google-medium,  lang: ne, speakers: 18, model: models/piper/ne_NP-google-medium.onnx}
+      - {name: ne_NP-chitwan-medium, lang: ne, speakers: 1,  model: models/piper/ne_NP-chitwan-medium.onnx}
 ```
+
+> **Critical model properties** (from [Discussion 006](../discussion/006-wav2vec2-to-onnx-pivot.md)): OmniASR CTC-300M v2 is an **offline CTC recognizer** (`sherpa_onnx.OfflineRecognizer.from_omnilingual_asr_ctc(...)`), **not** a native online/streaming model, and it accepts **≤40 s of audio per inference**. Therefore the Core's audio layer **must** VAD-segment audio into ≤40 s (ideally utterance-sized) chunks and decode each offline — this is how "streaming STT" is realized (partial per endpointed segment). Piper outputs **22050 Hz** and exposes `speaker_id`/`length_scale`/`noise_scale`/`volume` per call.
 
 ---
 
@@ -176,7 +183,7 @@ tts:
 ## 6. Streaming Design (summary; full detail in Discussion 003)
 
 - **Everything is an async generator** internally. Batch = collect the generator to completion.
-- **STT streaming:** `AsyncIterator[AudioChunk]` in → `AsyncIterator[TranscriptEvent]` out. Optional **Silero VAD** endpoints utterances. REST exposes via SSE; gRPC via native streams.
+- **STT streaming:** `AsyncIterator[AudioChunk]` in → `AsyncIterator[TranscriptEvent]` out. Because OmniASR CTC is **offline** with a **≤40 s cap**, streaming = **Silero VAD endpoints utterances → each segment decoded offline → one `TranscriptEvent` per segment** (near-real-time partials at utterance granularity, not word-by-word). REST exposes via SSE; gRPC via native streams. A future online transducer engine could emit true word-level partials behind the same interface.
 - **TTS streaming:** synthesize per sentence/segment; yield `AudioChunk`s as ready → low **time-to-first-audio**. REST via chunked transfer; gRPC via server-stream.
 - **Backpressure:** gRPC/HTTP2 handle it natively; for SSE/chunked, bound internal queues.
 

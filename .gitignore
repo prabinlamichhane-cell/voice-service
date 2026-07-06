@@ -1,4 +1,7 @@
-models/
+# Model weights are large — ignore everything under models/ except docs
+models/**
+!models/
+!models/README.md
 __pycache__/
 *.pyc
 .env

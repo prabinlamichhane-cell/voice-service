@@ -51,7 +51,7 @@ A microservice exposing **Speech-to-Text (STT)** and **Text-to-Speech (TTS)** ov
 | FR-STT-1 | Transcribe uploaded audio (WAV/MP3/FLAC; 16 kHz internal) to text. |
 | FR-STT-2 | Support **Nepali** and **English**; accept explicit `language` and support auto-detect where the model allows. |
 | FR-STT-3 | **Non-streaming (batch):** full file → full transcript (one response). |
-| FR-STT-4 | **Streaming:** accept audio chunks; emit **partial** + **final** transcripts incrementally. |
+| FR-STT-4 | **Streaming:** accept audio chunks; VAD-segment into ≤40 s utterances; emit a transcript per endpointed segment (utterance-granularity partials, since OmniASR CTC is offline). Word-level partials require a future online engine. |
 | FR-STT-5 | OpenAI-compatible response shapes: `json`, `text`, `verbose_json` (segments/timestamps where available). |
 | FR-STT-6 | Optional **VAD** (voice activity detection) to segment/endpoint streaming audio (sherpa-onnx provides Silero VAD). |
 | FR-STT-7 | Return word/segment timestamps when the engine supports them. |
@@ -144,12 +144,13 @@ service VoiceService {
 
 ## 7. Models (v1)
 
-| Capability | Engine | Notes |
-|-----------|--------|-------|
-| STT | **sherpa-onnx** (OmniASR / ONNX ASR: streaming Zipformer + non-streaming; VAD via Silero) | CPU, ONNX Runtime, 16 kHz, streaming-capable; Nepali + English |
-| TTS | **Piper** (VITS→ONNX) | CPU, ONNX, per-voice `.onnx` + `.onnx.json`; Nepali + English voices; single-speaker (no cloning) |
+| Capability | Engine (model id) | Measured (CPU) | Notes |
+|-----------|-------------------|----------------|-------|
+| STT | **OmniASR CTC-300M v2** via sherpa-onnx (`csukuangfj2/sherpa-onnx-omnilingual-asr-…-300M-ctc-v2`) | RTF 0.29–0.40; EN 34.6% / NE 61.7% WER | ONNX Runtime, 16 kHz in, Apache-2.0. **Offline CTC, ≤40 s per inference** → streaming via VAD-chunking. Silero VAD for endpointing. |
+| TTS | **Piper** (`rhasspy/piper-voices`) | RTF 0.06–0.12; EN 9–11% / NE 52–63% rt-WER | ONNX, **22050 Hz**, per-voice `.onnx`+`.onnx.json`. Voices: `en_US-amy`, `ne_NP-google` (18-spk), `ne_NP-chitwan`. No cloning. |
+| TTS+cloning (**v2, GPU**) | **OmniVoice** (`k2-fsa/OmniVoice`) | GPU RTF 0.20–0.35; CPU unusable | Apache-2.0 diffusion-LM; **voice cloning from ~3 s reference**; reserved as future `CloningCapable` GPU engine. |
 
-> The prior in-house **Wav2Vec2/XLS-R** research (Nepali 91% acc; Hindi/Khmer/English) is retained as a fallback/fine-tune path and a source for future languages — see [Discussion 006](../discussion/006-wav2vec2-to-onnx-pivot.md).
+> All numbers are from the on-device benchmark report ([Discussion 006](../discussion/006-wav2vec2-to-onnx-pivot.md)). English is strong; **Nepali is moderate** (open validation). The prior **Wav2Vec2/XLS-R** research is retained only as a fine-tune→ONNX-export path and fallback, not the serving path. Model files are already transferred to `models/` (gitignored).
 
 ---
 

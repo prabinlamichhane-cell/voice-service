@@ -29,9 +29,12 @@ async def tts_batch(text, ...) -> bytes:
 
 **Flow:** `AsyncIterator[AudioChunk]` (16 kHz PCM) → engine → `AsyncIterator[TranscriptEvent]` (`is_final` flag).
 
-- **sherpa-onnx** supports **online/streaming ASR** (e.g. streaming Zipformer transducer) that emits partial hypotheses as audio arrives — ideal for live captions.
-- **Endpointing / VAD:** sherpa-onnx bundles **Silero VAD**. Use it to detect utterance boundaries so we can emit a `is_final=true` at end-of-speech (or let the client mark boundaries). Config choice — see PRD open question.
-- **Partials vs finals:** emit low-latency partials (`transcript.text.delta`), then a stabilized `final` (`transcript.text.done`). Clients render partials live and replace with final.
+> **Important — our v1 STT engine is OFFLINE.** OmniASR CTC-300M v2 (sherpa-onnx `OfflineRecognizer`) is **not** an online transducer, and it accepts **≤40 s per inference** ([Discussion 006](./006-wav2vec2-to-onnx-pivot.md)). So we do **not** get free word-by-word partials. We synthesize streaming from an offline model:
+
+- **VAD-segmented decode:** run **Silero VAD** (bundled with sherpa-onnx) over the incoming audio to detect utterance/endpoint boundaries; when an endpoint fires (or a max-duration/≤40 s cap is hit), decode that segment offline and emit a `TranscriptEvent(is_final=true)` for it. Result: **near-real-time partials at utterance granularity**, not per-word.
+- **Optional pseudo-partials:** for lower perceived latency, re-decode the growing current segment every N ms and emit interim `is_final=false` events; costs extra compute (each re-decode is a full offline pass). Enable per config if the UX needs it.
+- **Future online engine:** a streaming transducer (e.g. Zipformer) could later implement the same `transcribe_stream()` contract and emit true word-level partials — **no interface change** ([ARD §3](../ARD/ARD.md)).
+- **Event mapping:** interim → `transcript.text.delta`; segment-final → `transcript.text.done` (OpenAI-compatible names).
 
 **Transport mapping:**
 | Transport | Input | Output |
