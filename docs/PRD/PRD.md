@@ -162,6 +162,7 @@ service VoiceService {
 | **v1.1** | gRPC transport (unary + streaming) sharing the core; streaming STT for internal consumers. |
 | **v1.2** | More languages (Hindi, Khmer); VAD endpointing; verbose timestamps. |
 | **v2** | GPU engine option (e.g. OmniVoice/larger ASR); **voice cloning** engine; gRPC-Web for browsers. |
+| **Custom voice training** (parallel track) | **Custom-trained voices** — fine-tune a bespoke Nepali Piper voice; optionally fine-tune OmniASR/Wav2Vec2 STT → export to ONNX. Offline job, drops into the registry with no API change. See [Discussion 007](../discussion/007-custom-voice-training.md). |
 
 ---
 

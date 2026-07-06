@@ -20,7 +20,8 @@ Modular, low-latency **TTS + STT microservice** with OpenAI-compatible endpoints
 | [003](./discussion/003-streaming-strategy.md) | Streaming architecture (STT partials, TTS chunked audio) |
 | [004](./discussion/004-model-abstraction-voice-cloning.md) | Engine abstraction & the path to voice cloning |
 | [005](./discussion/005-openai-compatibility.md) | OpenAI API compatibility mapping |
-| [006](./discussion/006-wav2vec2-to-onnx-pivot.md) | Pivot from Wav2Vec2 (PyTorch) research to sherpa-onnx + Piper (ONNX) |
+| [006](./discussion/006-wav2vec2-to-onnx-pivot.md) | Chosen local models — OmniASR (sherpa-onnx) + Piper — with benchmark data |
+| [007](./discussion/007-custom-voice-training.md) | Custom voice training (future) — bespoke Piper voices & STT fine-tuning |
 
 ## Status
 

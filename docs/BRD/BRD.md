@@ -68,7 +68,8 @@ The **Voice Service** is a standalone microservice providing **Speech-to-Text (S
 ### 5.2 In Scope (later phases)
 - Additional languages (Hindi, Khmer — models already researched).
 - GPU-backed higher-quality engines (e.g. OmniVoice / larger ASR).
-- **Voice cloning** once a suitable engine is integrated.
+- **Voice cloning** once a suitable engine is integrated (runtime, zero-shot).
+- **Custom voice training** — bespoke, owned voices (esp. a higher-quality Nepali voice) and optional STT fine-tuning; see [Discussion 007](../discussion/007-custom-voice-training.md).
 - gRPC-Web for browsers.
 
 ### 5.3 Out of Scope
